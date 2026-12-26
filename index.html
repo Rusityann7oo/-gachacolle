@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7a9c8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ガチャコレ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ガチャコレ</title>
+<style>
+:root{--pink:#f3a5c4;--pink2:#ffe5ef;--deep:#c94f83;--ink:#51434a;--muted:#927f87;--bg:#fff8fb;--line:#f4dce6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+header{padding:22px 18px 14px;background:linear-gradient(135deg,#ffdce9,#fff1f6);border-radius:0 0 25px 25px}
+header h1{margin:0;font-size:25px;color:#a83d6c}header p{margin:5px 0 0;font-size:12px;color:#966d7e}
+main{padding:15px 14px 100px;max-width:760px;margin:auto}.page{display:none}.page.active{display:block}
+h2{font-size:19px;margin:8px 2px 14px;color:#a83d6c}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:20px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:13px}.card small{color:var(--muted)}.card strong{display:block;font-size:22px;color:var(--deep);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;min-width:0;box-shadow:0 2px 8px #d78eaa12}
+.item img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#fff0f6}.item .name{font-weight:700;color:#c34f82;text-align:center;margin:8px 0 3px;overflow-wrap:anywhere}.item .meta{text-align:center;font-size:11px;color:var(--muted);line-height:1.6}
+button,.btn{border:0;border-radius:12px;background:var(--pink);color:#fff;font-weight:700;padding:11px 14px;font-size:14px;cursor:pointer}.secondary{background:#fff0f6;color:#b34c79;border:1px solid var(--line)}.danger{background:#f6e5eb;color:#a13e63}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px;color:#765663}
+input,select{width:100%;padding:12px;border:1px solid #eccbd9;border-radius:11px;background:#fff;color:var(--ink);font-size:16px}
+.formbox{background:white;padding:15px;border:1px solid var(--line);border-radius:18px}
+.preview-wrap{display:flex;justify-content:center;margin:12px 0}.preview{width:190px;height:190px;border-radius:50%;object-fit:cover;background:#fff0f6;border:3px solid #f6c3d8}
+.crop-controls{background:#fff6fa;border-radius:12px;padding:10px;margin-top:10px}.crop-controls label{margin-top:7px}.crop-controls input{padding:0}
+.hint{font-size:12px;color:var(--muted);line-height:1.6}.filter{margin-bottom:12px}
+.history{background:white;border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0}.history strong{color:#b64a79}.history small{color:var(--muted)}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 5px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.bottom button{background:transparent;color:#9c7b89;padding:7px 2px;font-size:11px}.bottom button span{display:block;font-size:19px;margin-bottom:2px}.bottom button.active{color:#c34f82;background:#fff0f6}
+.empty{text-align:center;color:var(--muted);padding:35px 10px;background:white;border-radius:16px}
+.total{font-size:26px;color:var(--deep);font-weight:800}.storeline{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🎀 ガチャコレ</h1><p>お気に入りのガチャをかわいく記録しよう！</p></header>
+<main>
+<section id="home" class="page active">
+<h2>ホーム 🏠</h2>
+<div class="cards">
+<div class="card"><small>登録コレクション</small><strong id="sumKinds">0</strong></div>
+<div class="card"><small>持っている個数</small><strong id="sumQty">0</strong></div>
+<div class="card"><small>合計金額</small><strong id="sumMoney">¥0</strong></div>
+<div class="card"><small>今月の金額</small><strong id="sumMonth">¥0</strong></div>
+</div>
+<h2>最近追加したもの 💗</h2><div id="recent" class="grid"></div>
+</section>
+<section id="book" class="page">
+<h2>コレクション図鑑 📖</h2>
+<div class="filter"><select id="bookFilter"><option value="">すべての項目</option></select></div>
+<div id="bookGrid" class="grid"></div>
+</section>
+<section id="add" class="page">
+<h2>コレクションを登録 ✨</h2>
+<div class="formbox">
+<label>① 商品名</label><input id="productName" placeholder="例：うさぎのマスコット">
+<label>② 商品項目</label><select id="category"></select>
+<label>③ 写真（撮影・ファイルから選択）</label>
+<div class="row"><button type="button" id="cameraBtn">📷 写真を撮る</button><button type="button" class="secondary" id="fileBtn">🖼 ファイルから選ぶ</button></div>
+<input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+<div class="preview-wrap"><img id="preview" class="preview" alt="写真プレビュー"></div>
+<div class="crop-controls">
+<div class="hint">丸の中に入る範囲を調整してね。写真を選んだあと、拡大・位置を動かせるよ。</div>
+<label>拡大</label><input id="zoom" type="range" min="1" max="3" step=".05" value="1">
+<label>左右</label><input id="offsetX" type="range" min="-100" max="100" value="0">
+<label>上下</label><input id="offsetY" type="range" min="-100" max="100" value="0">
+</div>
+<label>④ 価格</label><select id="price"><option value="0">貰った（0円）</option><option value="200">200円</option><option value="300">300円</option><option value="400">400円</option><option value="500">500円</option></select>
+<label>⑤ 個数（何回引いたか）</label><select id="quantity"></select>
+<label>⑥ 合計金額</label><div class="card"><strong id="calc">¥0</strong><small>価格 × 個数</small></div>
+<label>⑦ 日時</label><input id="date" type="datetime-local">
+<label>⑧ お店・場所</label><input id="store" list="storeList" placeholder="例：ガチャガチャの森"><datalist id="storeList"></datalist>
+<p class="hint">同じお店を入力すると、次回から候補に表示されるよ。</p>
+<button id="saveBtn" style="width:100%;margin-top:18px">この内容で登録する 💗</button>
+</div>
+</section>
+<section id="money" class="page">
+<h2>お金の記録 💰</h2>
+<div class="card"><small>これまでに使った合計</small><div class="total" id="moneyTotal">¥0</div></div>
+<h2 style="margin-top:20px">お店ごとの金額</h2><div id="storeTotals" class="formbox"></div>
+<h2 style="margin-top:20px">購入履歴</h2><div id="history"></div>
+<div class="row" style="margin-top:15px"><button class="secondary" id="exportBtn">データをバックアップ</button><button class="secondary" id="importBtn">バックアップを復元</button></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+<p class="hint">写真を含むデータは端末内に保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてね。</p>
+</section>
+</main>
+<nav class="bottom">
+<button class="active" data-page="home"><span>🏠</span>ホーム</button>
+<button data-page="book"><span>📖</span>図鑑</button>
+<button data-page="add"><span>➕</span>登録</button>
+<button data-page="money"><span>💰</span>お金</button>
+</nav>
+<script>
+const categories=['めじるし','キーホルダー','フィギュア','マスコット','巾着','クリアファイル','缶バッチ','その他'];
+const $=id=>document.getElementById(id);
+let records=[],photoURL='',photoImg=null;
+const KEY='gachacolle_records_v1';
+try{records=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){records=[]}
+$('category').innerHTML=categories.map(x=>`<option>${x}</option>`).join('');
+$('bookFilter').innerHTML='<option value="">すべての項目</option>'+categories.map(x=>`<option>${x}</option>`).join('');
+$('quantity').innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}個</option>`).join('');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(records))}catch(e){alert('保存容量がいっぱいかもしれません。写真のサイズを小さくして再度お試しください。')}}
+function yen(n){return '¥'+Number(n||0).toLocaleString('ja-JP')}
+function dateLabel(s){try{return new Date(s).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return s||''}}
+function total(r){return Number(r.price)*Number(r.qty)}
+function card(r){return `<article class="item"><img src="${r.photo}" alt=""><div class="name">${esc(r.name)}</div><div class="meta">${esc(r.category)} ・ ${r.qty}個<br>${yen(total(r))}<br>${esc(r.store||'お店未入力')}</div><button class="danger" style="width:100%;margin-top:8px;padding:8px" onclick="removeRecord('${r.id}')">削除</button></article>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+$('sumKinds').textContent=records.length;$('sumQty').textContent=records.reduce((a,r)=>a+Number(r.qty),0);
+$('sumMoney').textContent=yen(records.reduce((a,r)=>a+total(r),0));
+const now=new Date();$('sumMonth').textContent=yen(records.filter(r=>{let d=new Date(r.date);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()}).reduce((a,r)=>a+total(r),0));
+$('recent').innerHTML=records.length?records.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6).map(card).join(''):'<div class="empty" style="grid-column:1/-1">まだ登録がないよ。最初のコレクションを追加してみよう！</div>';
+const f=$('bookFilter').value;let list=records.filter(r=>!f||r.category===f).sort((a,b)=>b.date.localeCompare(a.date));
+$('bookGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty" style="grid-column:1/-1">この項目のコレクションはまだないよ。</div>';
+$('moneyTotal').textContent=yen(records.reduce((a,r)=>a+total(r),0));
+let stores={};records.forEach(r=>{let k=r.store||'お店未入力';stores[k]=(stores[k]||0)+total(r)});
+$('storeTotals').innerHTML=Object.keys(stores).length?Object.entries(stores).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="storeline"><span>${esc(k)}</span><strong>${yen(v)}</strong></div>`).join(''):'<div class="hint">まだ購入履歴がないよ。</div>';
+$('history').innerHTML=records.length?records.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<div class="history"><strong>${esc(r.name)}</strong><br><small>${dateLabel(r.date)} ・ ${esc(r.store||'お店未入力')} ・ ${r.qty}個</small><div>${yen(total(r))}</div></div>`).join(''):'<div class="empty">購入履歴はまだないよ。</div>';
+let names=[...new Set(records.map(r=>r.store).filter(Boolean))];$('storeList').innerHTML=names.map(x=>`<option value="${esc(x)}">`).join('');
+}
+function removeRecord(id){if(confirm('このコレクションを削除する？')){records=records.filter(r=>r.id!==id);save();render()}}
+window.removeRecord=removeRecord;
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='add'&&!$('date').value)setDate();render();window.scrollTo(0,0)}
+document.querySelectorAll('.bottom button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+$('bookFilter').addEventListener('change',render);
+function setDate(){let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('date').value=d.toISOString().slice(0,16)}
+$('price').addEventListener('change',calc);$('quantity').addEventListener('change',calc);
+function calc(){$('calc').textContent=yen(Number($('price').value)*Number($('quantity').value))}calc();setDate();
+$('cameraBtn').onclick=()=>{$('photoInput').setAttribute('capture','environment');$('photoInput').click()};
+$('fileBtn').onclick=()=>{$('photoInput').removeAttribute('capture');$('photoInput').click()};
+$('photoInput').onchange=e=>{let file=e.target.files[0];if(!file)return;if(!file.type.startsWith('image/'))return alert('画像ファイルを選んでね。');if(file.size>12*1024*1024)return alert('写真は12MB以下のものを選んでね。');let reader=new FileReader();reader.onload=()=>{photoImg=new Image();photoImg.onload=updatePreview;photoImg.src=reader.result};reader.readAsDataURL(file)};
+['zoom','offsetX','offsetY'].forEach(id=>$(id).addEventListener('input',updatePreview));
+function cropData(size=500){let w=photoImg.naturalWidth,h=photoImg.naturalHeight,side=Math.min(w,h),z=Number($('zoom').value),cx=w/2+Number($('offsetX').value)/100*w*.35,cy=h/2+Number($('offsetY').value)/100*h*.35,sw=side/z,sh=side/z;cx=Math.max(sw/2,Math.min(w-sw/2,cx));cy=Math.max(sh/2,Math.min(h-sh/2,cy));let c=document.createElement('canvas');c.width=c.height=size;let ctx=c.getContext('2d');ctx.beginPath();ctx.arc(size/2,size/2,size/2,0,Math.PI*2);ctx.clip();let scale=size/side;ctx.drawImage(photoImg,cx-sw/2,cy-sh/2,sw,sh,0,0,size,size);return c.toDataURL('image/png')}
+function updatePreview(){if(photoImg)$('preview').src=cropData(400)}
+$('saveBtn').onclick=()=>{let name=$('productName').value.trim();if(!name)return alert('商品名を入力してね。');if(!photoImg)return alert('写真を選んでね。');let r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,category:$('category').value,photo:cropData(500),price:Number($('price').value),qty:Number($('quantity').value),date:$('date').value||new Date().toISOString(),store:$('store').value.trim()};records.push(r);save();$('productName').value='';$('store').value='';$('photoInput').value='';photoImg=null;$('preview').removeAttribute('src');$('zoom').value=1;$('offsetX').value=0;$('offsetY').value=0;$('price').value='200';$('quantity').value='1';calc();setDate();go('home');alert('登録できたよ！🎀')};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(records)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ガチャコレ_backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let data=JSON.parse(rd.result);if(!Array.isArray(data)||!confirm('現在のデータをバックアップ内容に置き換える？'))return;records=data;save();render();alert('復元できたよ！')}catch(err){alert('バックアップファイルを読み込めませんでした。')}};rd.readAsText(f)};
+render();
+</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>
+</body></html>
